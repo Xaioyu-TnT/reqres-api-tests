@@ -124,7 +124,7 @@ reqres-api-tests/
 - 公共共享 demo 有每日请求额度；正式重复跑时建议申请免费 API Key 放到 `REQRES_API_KEY`。
 - 依赖公网可达性；离线环境无法执行（如果要离线，需要把 base URL 指向本地 mock 服务）。
 - 未覆盖性能/压测、并发、UI 自动化、鉴权失败（401）路径。
-- 未在当前环境自动创建远程 Git 仓库；本地可 `git init` 后推送到自己的 GitHub。
+- 本地已初始化 Git 仓库；尚未配置远程仓库，创建 GitHub 仓库后执行 `git push` 即可。
 
 ## 面试时怎么讲
 
