@@ -23,6 +23,7 @@ pytest + httpx + JSON Schema 搭建一套可重复执行的 API 测试框架，�
 
 ReqRes 是一个公开的 REST API 演示服务，提供用户、登录、注册、分页等端点。它的数据是
 模拟数据，CRUD 调用不会真正持久化——因此本作品关注的是**接口行为与响应契约**，不是数据库落库。
+参考：[ReqRes API 文档](https://reqres.in/docs)；[免费/共享额度说明](https://reqres.in/free-json-api)。
 
 测试范围：
 
