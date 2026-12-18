@@ -60,6 +60,7 @@
 | 负向 | 验证异常输入/未知资源 | 登录缺密码、注册缺密码、404 |
 | 契约 | 校验核心响应 JSON Schema | 覆盖列表、详情、创建、更新、登录、注册 |
 | 性能冒烟（附加） | 低并发/短时下测量响应时间与错误率 | 5 用户/20 秒；本地 stub 基线 61 请求、0 错误、p50 1ms、p95 2ms；公网 5 用户触发 429 |
+| UI 冒烟（附加） | 用真实浏览器验证 SauceDemo 主路径 | 6 条：登录成功/锁定用户/错误密码/加购/价格升序/退出；Playwright + 本机 Edge，6 passed |
 
 ### 测试数据
 
@@ -91,7 +92,15 @@
 | NEG-01 | 负向 | 用户 23 不存在 | 404；JSON 响应 |
 | NEG-02 | 负向 | 资源 23 不存在 | 404；JSON 响应 |
 
-### 5.1 性能冒烟（附加，不计入 12 个 API 用例）
+### 5.1 UI 冒烟（附加，不计入 12 个 API 用例）
+
+- 工具：Playwright 1.66；本地用本机 Edge channel（`UI_CHANNEL=msedge`），GitHub Actions 手动工作流 `ui-tests.yml` 用 Chromium。
+- 被测站：SauceDemo（`https://www.saucedemo.com`，公开演示站）。
+- 用例：登录成功、锁定用户、错误密码、加购 → 购物车、价格升序、退出，共 6 条；只读 + 本地购物车操作。
+- 结果：本地 **6/6 passed**；报告 `ui/report.html`、截图 `ui/results/ui-smoke-20261218/inventory.png`。
+- 边界：只覆盖 SauceDemo 主路径，不做视觉回归/多浏览器矩阵；站点偶发 `ERR_CONNECTION_RESET`，fixture 导航重试最多 3 次，仍可能受外部可用性影响；`ui-tests.yml` 尚未在 GitHub 上跑。
+
+### 5.2 性能冒烟（附加，不计入 12 个 API 用例）
 
 - 工具：Locust 2.48.0；任务见 `perf/locustfile.py`，本地 stub 见 `perf/mock_server.py`。
 - 负载：5 用户、每秒拉起 1 个、运行 20 秒；只发 GET + 登录 POST，不写数据。
@@ -114,10 +123,11 @@
 
 **准出**：
 
-- 12 个用例全部通过；
+- 12 个 API 用例全部通过；
+- 6 个 UI 冒烟用例通过（SauceDemo；外部站偶发连接重置时记录为环境问题，导航重试 3 次）；
 - HTML 报告生成；
 - 无未处理异常；
-- 对公共 demo 额度/网络波动有明确记录（失败时能区分业务断言失败与目标不可用）。
+- 对公共 demo 额度/网络波动、SauceDemo 外部可用性有明确记录（失败时能区分业务断言失败与目标不可用）。
 
 ## 7. 风险与应对
 
@@ -130,15 +140,19 @@
 | 公开 API 认证策略变化 | 共享 demo 可能要求 API Key | 客户端已支持 `x-api-key`，配置环境变量即可 |
 | 公网 demo 限流 | 5 用户/20 秒即触发 429；性能数字失真、可能消耗额度 | 停止重试；记录 429 证据；默认用本地 stub；公网只做有额度时的低负载探测 |
 | 本地 stub 与公网差异 | 本地 p95 极低，不代表 ReqRes 性能 | 报告分开写“本地 harness 基线”和“公网 429 观察”，不混为同一结论 |
+| SauceDemo 外部站波动/改版 | 偶发 ERR_CONNECTION_RESET 或选择器失效导致 UI 冒烟失败 | 导航重试 3 次；只断言稳定业务文案；失败时区分外部不可用与真实回归 |
+| UI 覆盖面有限 | 只测 SauceDemo 主路径，不能当全站 UI 质量 | 明确边界：不做视觉回归、多浏览器矩阵、移动端 |
 
 ## 8. 交付物
 
 - `tests/`：12 个自动化用例；
 - `api/`：客户端封装与 JSON Schema；
 - `perf/`：Locust 脚本、本地 stub、运行器、性能 README 与结果 CSV；
-- `requirements-perf.txt`：独立性能依赖；
+- `ui/`：Playwright + SauceDemo 的 6 条 UI 冒烟、`ui/report.html`、截图；
+- `requirements-perf.txt` / `requirements-ui.txt`：独立性能 / UI 依赖；
 - `pytest.ini`：标记与默认参数；
-- `report.html`：执行报告；
+- `report.html` / `ui/report.html`：API / UI 执行报告；
 - `.github/workflows/api-tests.yml`：原有 API CI（未改动）；
 - `.github/workflows/perf-tests.yml`：手动性能冒烟（默认本地 stub）；
-- `README.md`：运行方式、结构、性能结果、限制和面试讲法。
+- `.github/workflows/ui-tests.yml`：手动 UI 冒烟（SauceDemo + Chromium，尚未在 GitHub 跑）；
+- `README.md`：运行方式、结构、性能/UI 结果、限制和面试讲法。
