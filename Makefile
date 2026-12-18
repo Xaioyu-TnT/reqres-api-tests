@@ -1,4 +1,4 @@
-.PHONY: install test smoke report perf-install perf perf-public
+.PHONY: install test smoke report ui-install ui perf-install perf perf-public
 
 install:
 	python -m pip install -r requirements.txt
@@ -11,6 +11,12 @@ smoke:
 
 report:
 	python -m pytest --html=report.html --self-contained-html
+
+ui-install:
+	python -m pip install -r requirements-ui.txt
+
+ui:
+	python -m pytest ui -q --html=ui/report.html --self-contained-html
 
 perf-install:
 	python -m pip install -r requirements-perf.txt

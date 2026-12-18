@@ -1,9 +1,9 @@
 # ReqRes API 测试计划
 
-- 版本：v1.1（2026-12-18，增加 Locust 性能冒烟）
-- 被测系统：ReqRes 公共演示 API（`https://reqres.in/api`）
-- 测试类型：API 自动化测试 + 低并发性能冒烟
-- 测试框架：pytest + httpx + jsonschema；Locust 2.48（性能）
+- 版本：v1.2（2026-12-18，增加 Playwright + SauceDemo UI 冒烟）
+- 被测系统：ReqRes 公共演示 API（`https://reqres.in/api`）；UI 冒烟被测站为 SauceDemo（`https://www.saucedemo.com`）
+- 测试类型：API 自动化测试 + UI 冒烟 + 低并发性能冒烟
+- 测试框架：pytest + httpx + jsonschema；Playwright 1.66（UI）；Locust 2.48（性能）
 - 测试资产：`reqres-api-tests/`
 
 ## 1. 测试目标
@@ -28,12 +28,13 @@
 - `POST /login`：登录成功、缺少密码。
 - `POST /register`：注册成功、缺少密码。
 - `GET /users/23`、`GET /unknown/23`：404 负向。
+- UI 冒烟（附加，不计入 12 个 API 用例）：Playwright 对 SauceDemo 做 6 条主路径冒烟（登录成功 / 锁定用户 / 错误密码 / 加购 / 价格排序 / 退出）；
 - 性能冒烟（附加，不计入 12 个 API 用例）：Locust 对列表、详情、预期 404、登录做 5 用户/20 秒只读+登录冒烟；
   公网实测触发 429 并保留记录；本地 ReqRes 兼容 stub 做可重复基线。
 
 ### 不包含
 
-- UI 自动化、端到端浏览器测试（本次未做；Playwright 浏览器下载在环境内未稳定完成）。
+- 视觉回归、多浏览器矩阵、移动端适配；UI 只做 SauceDemo 主路径冒烟。
 - 高并发压力、长时间稳定性、容量规划（只做低并发性能冒烟）。
 - 真实数据库持久化与事务。
 - 完整权限体系、Token 刷新、越权访问（ReqRes 共享 demo 的行为有限）。

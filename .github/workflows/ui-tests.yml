@@ -1,0 +1,31 @@
+name: UI smoke
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt -r requirements-ui.txt
+          python -m playwright install --with-deps chromium
+      - name: Run SauceDemo UI smoke
+        env:
+          UI_BASE_URL: https://www.saucedemo.com
+          UI_CHANNEL: chromium
+          UI_HEADLESS: "1"
+        run: python -m pytest ui -q --html=ui/report.html --self-contained-html
+      - name: Upload UI report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-report
+          path: ui/report.html

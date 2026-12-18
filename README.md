@@ -4,11 +4,12 @@ GitHub：[Xaioyu-TnT/reqres-api-tests](https://github.com/Xaioyu-TnT/reqres-api-
 
 一个**独立于主项目**的接口自动化测试作品：以公开的 ReqRes 演示 API 为被测系统，使用
 pytest + httpx + JSON Schema 搭建一套可重复执行的 API 测试框架，覆盖功能、负向、鉴权、
-分页和响应契约；另用 Locust 做低并发性能冒烟。
+分页和响应契约；另用 Playwright 做 SauceDemo UI 冒烟、用 Locust 做低并发性能冒烟。
 
 - 被测系统：`https://reqres.in/api`（公开测试 API，不持久化数据）
-- 测试框架：Python 3.12 / pytest / httpx / jsonschema / pytest-html / Locust 2.48
-- 当前结果：**12 passed**；HTML 报告见 [report.html](report.html)
+- 测试框架：Python 3.12 / pytest / httpx / jsonschema / pytest-html / Playwright 1.66 / Locust 2.48
+- API 结果：**12 passed**；HTML 报告见 [report.html](report.html)
+- UI 冒烟：**6 passed**（SauceDemo；本地用 Edge channel，报告见 [ui/report.html](ui/report.html)，截图见 [ui/results/ui-smoke-20261218/inventory.png](ui/results/ui-smoke-20261218/inventory.png)）
 - 性能测试：[perf/README.md](perf/README.md)（本地 stub 基线 61 请求 / 0 错误 / p50 1ms / p95 2ms；公网 5 用户触发 429 的真实记录）
 - 测试计划：[docs/test_plan.md](docs/test_plan.md)
 - 与主项目关系：**不依赖** `spark-retail-dw` 的代码、数据库或 AI 服务，是独立的一套测试资产
@@ -39,8 +40,9 @@ ReqRes 是一个公开的 REST API 演示服务，提供用户、登录、注册
 | 负向 | 用户不存在 404、资源不存在 404 |
 | 契约 | 列表、详情、创建、更新、登录、注册响应 JSON Schema |
 | 性能冒烟 | Locust：5 用户 / 20 秒；只读 GET + 登录 POST；本地 stub 可重复基线 + 公网 429 实测记录 |
+| UI 冒烟 | Playwright + SauceDemo（公开演示站）：登录成功/锁定用户/错误密码/加购/价格排序/退出，共 6 条 |
 
-不包含：UI 自动化（本次未做）、高并发压力、长时间稳定性、真实数据库持久化、复杂权限模型。
+不包含：高并发压力、长时间稳定性、真实数据库持久化、复杂权限模型；UI 冒烟只覆盖 SauceDemo 登录/商品/购物车主路径，不做视觉回归、多浏览器矩阵和跨端适配。
 
 ## 测试用例
 
@@ -58,6 +60,29 @@ ReqRes 是一个公开的 REST API 演示服务，提供用户、登录、注册
 | 10 | 注册缺密码 | POST `/register` | negative | 400、error=Missing password |
 | 11 | 用户不存在 | GET `/users/23` | negative | 404、JSON 响应 |
 | 12 | 资源不存在 | GET `/unknown/23` | negative | 404、JSON 响应 |
+
+## UI 冒烟（Playwright + SauceDemo）
+
+用 Playwright 驱动真实浏览器，对公开演示站 SauceDemo 做主路径冒烟；只做登录、商品列表、购物车、排序、退出，不创建账号、不写业务数据。
+
+| # | 用例 | 关键断言 |
+|---|---|---|
+| UI-1 | 标准用户登录 | 跳转 `/inventory.html`、标题 Products、6 个商品 |
+| UI-2 | 锁定用户登录 | 错误提示包含 `locked out` |
+| UI-3 | 错误密码 | 错误提示包含 `Username and password do not match` |
+| UI-4 | 加购 → 购物车 | 徽标 = 1、购物车 1 件且商品名一致 |
+| UI-5 | 价格从低到高排序 | 6 个价格升序 |
+| UI-6 | 退出登录 | 回到登录页、登录按钮可见 |
+
+本地实测（2026-12-18，Playwright 1.66 + 本机 Edge 159 headless）：**6 passed**，报告 [ui/report.html](ui/report.html)；SauceDemo 公网偶发 `ERR_CONNECTION_RESET`，fixture 做了导航最多 3 次重试，并把外部抖动与用例失败分开看。GitHub Actions 提供手动 `ui-tests.yml`（安装 Chromium），本次未在 GitHub 上跑。
+
+```bash
+python -m pip install -r requirements-ui.txt
+# 本地：复用已安装的 Edge（不需要 playwright install）；CI/无 Edge 时设 UI_CHANNEL=chromium
+# PowerShell: $env:UI_CHANNEL="msedge"
+# Linux/CI:   export UI_CHANNEL=chromium && python -m playwright install chromium
+python -m pytest ui -q --html=ui/report.html --self-contained-html
+```
 
 ## 运行
 
@@ -143,14 +168,21 @@ reqres-api-tests/
 │   ├── run_perf.py      # 启动 stub、跑 Locust、写摘要
 │   ├── README.md        # 性能结果、命令与 429 限制说明
 │   └── results/         # 公网 429 与本地基线的原始 CSV / 日志
+├── ui/
+│   ├── conftest.py      # Playwright + Edge/Chromium fixture（导航重试）
+│   ├── test_saucedemo.py# 6 条 UI 冒烟
+│   ├── report.html      # UI 冒烟报告
+│   └── results/         # UI 截图
 ├── docs/
 │   └── test_plan.md     # 测试计划
 ├── .github/workflows/
 │   ├── api-tests.yml    # 原有 12 个 API 用例（未改动）
-│   └── perf-tests.yml   # 手动性能冒烟（默认本地 stub）
+│   ├── perf-tests.yml   # 手动性能冒烟（默认本地 stub）
+│   └── ui-tests.yml     # 手动 UI 冒烟（SauceDemo + Chromium）
 ├── pytest.ini           # 标记与默认参数
 ├── requirements.txt
 ├── requirements-perf.txt
+├── requirements-ui.txt
 ├── Makefile
 └── report.html          # 最近一次 pytest-html 报告
 ```
@@ -172,7 +204,7 @@ reqres-api-tests/
 - 公共共享 demo 有每日请求额度；正式重复跑时建议申请免费 API Key 放到 `REQRES_API_KEY`。
   本次 5 用户/20 秒公网冒烟已触发 429，因此**不能把公网 429 结果当性能基线**。
 - 性能测试只做低并发短时冒烟；本地 stub 只衡量 Locust harness / 本地基线，不代表公网 API 容量。
-- UI 自动化本次未做：Playwright 包可安装，但 Chromium 206MB 下载在 VM 上连接重置，未能在时间盒内稳定跑通。
+- UI 冒烟已补（6 条，SauceDemo）；本地用本机 Edge channel 跑通，GitHub Actions 的 `ui-tests.yml` 为手动工作流、尚未在 GitHub 上跑；外部站点偶发连接重置，导航重试 3 次，仍可能受 SauceDemo 可用性影响。
 - 依赖公网可达性；离线环境无法跑 API 用例（可将 base URL 指向本地 mock 服务）。
 - 未覆盖高并发/持续压测、真实数据库持久化、复杂权限、鉴权失败（401）路径。
 - 仓库地址：[Xaioyu-TnT/reqres-api-tests](https://github.com/Xaioyu-TnT/reqres-api-tests)。
@@ -184,4 +216,6 @@ reqres-api-tests/
 - 测试设计怎么落地：测试计划、用例表、fixture、客户端封装、报告、CI 一次闭环。
 - 性能怎么讲：先验证公共 demo 是否适合压测（5 用户即 429），如实记录并改用本地 stub 做可重复基线；
   不把 429 当性能结论，也不做高并发压测。
-- 诚实边界：ReqRes 是模拟 API，不验证持久化；公共 demo 有额度限制；性能仅低并发冒烟；UI 本次未做。
+- UI 怎么讲：Playwright + SauceDemo 6 条冒烟（登录成功/锁定/错误密码/加购/排序/退出），本地用 Edge channel 跑通；
+  CI 用手动工作流 + Chromium；SauceDemo 是外部站，偶发连接重置用导航重试处理，不把外部抖动当业务断言失败。
+- 诚实边界：ReqRes 是模拟 API，不验证持久化；公共 demo 有额度限制；性能仅低并发冒烟；UI 仅 SauceDemo 主路径冒烟，不做视觉回归/多浏览器矩阵；`ui-tests.yml` 与 `perf-tests.yml` 都尚未在 GitHub 上跑。
