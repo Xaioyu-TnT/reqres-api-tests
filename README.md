@@ -1,5 +1,7 @@
 # ReqRes API 自动化测试（独立测试作品）
 
+GitHub：[Xaioyu-TnT/reqres-api-tests](https://github.com/Xaioyu-TnT/reqres-api-tests)
+
 一个**独立于主项目**的接口自动化测试作品：以公开的 ReqRes 演示 API 为被测系统，使用
 pytest + httpx + JSON Schema 搭建一套可重复执行的 API 测试框架，覆盖功能、负向、鉴权、
 分页和响应契约。
@@ -125,7 +127,7 @@ reqres-api-tests/
 - 公共共享 demo 有每日请求额度；正式重复跑时建议申请免费 API Key 放到 `REQRES_API_KEY`。
 - 依赖公网可达性；离线环境无法执行（如果要离线，需要把 base URL 指向本地 mock 服务）。
 - 未覆盖性能/压测、并发、UI 自动化、鉴权失败（401）路径。
-- 本地已初始化 Git 仓库；尚未配置远程仓库，创建 GitHub 仓库后执行 `git push` 即可。
+- 仓库地址：[Xaioyu-TnT/reqres-api-tests](https://github.com/Xaioyu-TnT/reqres-api-tests)。
 
 ## 面试时怎么讲
 
