@@ -1,0 +1,5 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+POST,POST /login,CatchResponseError('unexpected status 429'),6,2026-12-18T12:43:48Z,2026-12-18T12:43:56Z
+GET,GET /users/2,CatchResponseError('unexpected status 429'),13,2026-12-18T12:43:49Z,2026-12-18T12:44:03Z
+GET,GET /users?page=2,CatchResponseError('unexpected status 429'),16,2026-12-18T12:43:51Z,2026-12-18T12:44:04Z
+GET,GET /users/23 (expected 404),"CatchResponseError('expected 404, got 429')",6,2026-12-18T12:43:49Z,2026-12-18T12:44:05Z

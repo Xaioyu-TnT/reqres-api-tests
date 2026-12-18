@@ -1,0 +1,15 @@
+started: 2026-12-18T20:51:05
+target: local
+base_url: http://127.0.0.1:40135/api
+users: 5
+spawn_rate: 1.0/s
+run_time: 20s
+locust_version: 2.48.0
+locust_exit_code: 0
+requests: 61
+failures: 0
+error_rate: 0.00%
+p50_ms: 1
+p95_ms: 2
+avg_ms: 1
+output_prefix: /tmp/reqres-api-tests/perf/results/local-5u20s-20261218

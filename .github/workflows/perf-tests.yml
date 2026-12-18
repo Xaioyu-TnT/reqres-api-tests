@@ -1,0 +1,46 @@
+name: Performance smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Target: local stub (recommended) or public ReqRes"
+        type: choice
+        options: [local, public]
+        default: local
+      users:
+        description: "Concurrent users (keep <=5 for public)"
+        default: "5"
+      run_time:
+        description: "Locust run time (e.g. 20s)"
+        default: "20s"
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install performance dependencies
+        run: python -m pip install -r requirements-perf.txt
+      - name: Run Locust performance smoke
+        env:
+          REQRES_BASE_URL: https://reqres.in/api
+          REQRES_API_KEY: ${{ secrets.REQRES_API_KEY }}
+        run: |
+          python perf/run_perf.py \
+            --target "${{ inputs.target }}" \
+            --users "${{ inputs.users }}" \
+            --spawn-rate 1 \
+            --run-time "${{ inputs.run_time }}" \
+            --output-prefix "perf/results/ci-${{ inputs.target }}"
+      - name: Upload performance results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-results-${{ inputs.target }}
+          path: perf/results/
