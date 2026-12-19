@@ -39,14 +39,14 @@ jobs:
           REQRES_API_KEY: ${{ secrets.REQRES_API_KEY }}
         run: |
           python perf/run_perf.py \
-            --target "${{ inputs.target }}" \
-            --users "${{ inputs.users }}" \
+            --target "${{ inputs.target || 'local' }}" \
+            --users "${{ inputs.users || '5' }}" \
             --spawn-rate 1 \
-            --run-time "${{ inputs.run_time }}" \
-            --output-prefix "perf/results/ci-${{ inputs.target }}"
+            --run-time "${{ inputs.run_time || '20s' }}" \
+            --output-prefix "perf/results/ci-${{ inputs.target || 'local' }}"
       - name: Upload performance results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: perf-results-${{ inputs.target }}
+          name: perf-results-${{ inputs.target || 'local' }}
           path: perf/results/
