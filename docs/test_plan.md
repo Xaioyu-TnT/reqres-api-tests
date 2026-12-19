@@ -29,7 +29,7 @@
 - `POST /register`：注册成功、缺少密码。
 - `GET /users/23`、`GET /unknown/23`：404 负向。
 - UI 冒烟（附加，不计入 12 个 API 用例）：Playwright 对 SauceDemo 做 6 条主路径冒烟（登录成功 / 锁定用户 / 错误密码 / 加购 / 价格排序 / 退出）；
-- 性能冒烟（附加，不计入 12 个 API 用例）：Locust 对列表、详情、预期 404、登录做 5 用户/20 秒只读+登录冒烟；
+- 性能冒烟（附加，不计入 12 个 API 用例）：Locust 对列表、详情、预期 404、登录做 5 用户/20 秒只读+登录冒烟；GitHub Actions `perf-tests.yml` 在 `perf/**` 路径触发（也可手动），run `50448487104` **success**；
   公网实测触发 429 并保留记录；本地 ReqRes 兼容 stub 做可重复基线。
 
 ### 不包含
@@ -94,11 +94,11 @@
 
 ### 5.1 UI 冒烟（附加，不计入 12 个 API 用例）
 
-- 工具：Playwright 1.66；本地用本机 Edge channel（`UI_CHANNEL=msedge`），GitHub Actions 手动工作流 `ui-tests.yml` 用 Chromium。
+- 工具：Playwright 1.66；本地用本机 Edge channel（`UI_CHANNEL=msedge`），GitHub Actions `ui-tests.yml`（`ui/**` 路径触发+手动）用 Chromium。
 - 被测站：SauceDemo（`https://www.saucedemo.com`，公开演示站）。
 - 用例：登录成功、锁定用户、错误密码、加购 → 购物车、价格升序、退出，共 6 条；只读 + 本地购物车操作。
-- 结果：本地 **6/6 passed**；报告 `ui/report.html`、截图 `ui/results/ui-smoke-20261218/inventory.png`。
-- 边界：只覆盖 SauceDemo 主路径，不做视觉回归/多浏览器矩阵；站点偶发 `ERR_CONNECTION_RESET`，fixture 导航重试最多 3 次，仍可能受外部可用性影响；`ui-tests.yml` 尚未在 GitHub 上跑。
+- 结果：本地 **6/6 passed**；GitHub Actions `ui-tests.yml` run `50448405051` **success**（Chromium）；报告 `ui/report.html`、截图 `ui/results/ui-smoke-20261218/inventory.png`。
+- 边界：只覆盖 SauceDemo 主路径，不做视觉回归/多浏览器矩阵；站点偶发 `ERR_CONNECTION_RESET`，fixture 导航重试最多 3 次，仍可能受外部可用性影响。
 
 ### 5.2 性能冒烟（附加，不计入 12 个 API 用例）
 
@@ -154,5 +154,5 @@
 - `report.html` / `ui/report.html`：API / UI 执行报告；
 - `.github/workflows/api-tests.yml`：原有 API CI（未改动）；
 - `.github/workflows/perf-tests.yml`：手动性能冒烟（默认本地 stub）；
-- `.github/workflows/ui-tests.yml`：手动 UI 冒烟（SauceDemo + Chromium，尚未在 GitHub 跑）；
+- `.github/workflows/ui-tests.yml`：UI 冒烟（SauceDemo + Chromium，`ui/**` 路径触发+手动，run `50448405051` success）；
 - `README.md`：运行方式、结构、性能/UI 结果、限制和面试讲法。

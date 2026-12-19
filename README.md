@@ -74,7 +74,7 @@ ReqRes 是一个公开的 REST API 演示服务，提供用户、登录、注册
 | UI-5 | 价格从低到高排序 | 6 个价格升序 |
 | UI-6 | 退出登录 | 回到登录页、登录按钮可见 |
 
-本地实测（2026-12-18，Playwright 1.66 + 本机 Edge 159 headless）：**6 passed**，报告 [ui/report.html](ui/report.html)；SauceDemo 公网偶发 `ERR_CONNECTION_RESET`，fixture 做了导航最多 3 次重试，并把外部抖动与用例失败分开看。GitHub Actions 提供手动 `ui-tests.yml`（安装 Chromium），本次未在 GitHub 上跑。
+本地实测（2026-12-18，Playwright 1.66 + 本机 Edge 159 headless）：**6 passed**，报告 [ui/report.html](ui/report.html)；SauceDemo 公网偶发 `ERR_CONNECTION_RESET`，fixture 做了导航最多 3 次重试，并把外部抖动与用例失败分开看。GitHub Actions `ui-tests.yml` 在 `ui/**` 变动时自动跑（也保留手动触发），**run `50448405051` success**（Chromium）。
 
 ```bash
 python -m pip install -r requirements-ui.txt
@@ -145,7 +145,7 @@ python perf/run_perf.py --target public --users 5 --spawn-rate 1 \
   `perf/results/local-5u20s-20261218/`（含 `_stats.csv`、`_summary.txt`、`_console.txt`）。
 - Locust 只发 GET 和登录 POST，不创建/修改/删除数据；5 用户短时即可触发 429，因此没有重试压测。
 - 公网 429 是**被测公共 demo 的限流行为**，不是 ReqRes 服务性能或本测试框架的失败；报告里分开陈述。
-- 原有 12 个 API 用例和 `.github/workflows/api-tests.yml` 未改动；性能用单独的手动工作流
+- 原有 12 个 API 用例和 `.github/workflows/api-tests.yml` 未改动；性能用单独的工作流（`perf/**` 路径触发+手动）
   `.github/workflows/perf-tests.yml`（默认本地 stub）运行。
 
 ## 项目结构
@@ -204,7 +204,7 @@ reqres-api-tests/
 - 公共共享 demo 有每日请求额度；正式重复跑时建议申请免费 API Key 放到 `REQRES_API_KEY`。
   本次 5 用户/20 秒公网冒烟已触发 429，因此**不能把公网 429 结果当性能基线**。
 - 性能测试只做低并发短时冒烟；本地 stub 只衡量 Locust harness / 本地基线，不代表公网 API 容量。
-- UI 冒烟已补（6 条，SauceDemo）；本地用本机 Edge channel 跑通，GitHub Actions 的 `ui-tests.yml` 为手动工作流、尚未在 GitHub 上跑；外部站点偶发连接重置，导航重试 3 次，仍可能受 SauceDemo 可用性影响。
+- UI 冒烟已补（6 条，SauceDemo）；本地用本机 Edge channel 6/6，GitHub Actions `ui-tests.yml` run `50448405051` success（Chromium）；外部站点偶发连接重置，导航重试 3 次，仍可能受 SauceDemo 可用性影响。
 - 依赖公网可达性；离线环境无法跑 API 用例（可将 base URL 指向本地 mock 服务）。
 - 未覆盖高并发/持续压测、真实数据库持久化、复杂权限、鉴权失败（401）路径。
 - 仓库地址：[Xaioyu-TnT/reqres-api-tests](https://github.com/Xaioyu-TnT/reqres-api-tests)。
@@ -218,4 +218,4 @@ reqres-api-tests/
   不把 429 当性能结论，也不做高并发压测。
 - UI 怎么讲：Playwright + SauceDemo 6 条冒烟（登录成功/锁定/错误密码/加购/排序/退出），本地用 Edge channel 跑通；
   CI 用手动工作流 + Chromium；SauceDemo 是外部站，偶发连接重置用导航重试处理，不把外部抖动当业务断言失败。
-- 诚实边界：ReqRes 是模拟 API，不验证持久化；公共 demo 有额度限制；性能仅低并发冒烟；UI 仅 SauceDemo 主路径冒烟，不做视觉回归/多浏览器矩阵；`ui-tests.yml` 与 `perf-tests.yml` 都尚未在 GitHub 上跑。
+- 诚实边界：ReqRes 是模拟 API，不验证持久化；公共 demo 有额度限制；性能仅低并发冒烟；UI 仅 SauceDemo 主路径冒烟，不做视觉回归/多浏览器矩阵；GitHub Actions 的 UI/性能/API 均已实际跑通（UI run `50448405051`、性能 run `50448487104`、API run `50448487041`，commit `c469f0d`）；首次性能 run `50448405008` 因 push 触发缺 inputs 默认值失败，已修复。

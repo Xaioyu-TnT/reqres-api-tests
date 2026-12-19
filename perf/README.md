@@ -103,8 +103,9 @@ python perf/run_perf.py --target public --users 5 --spawn-rate 1 \
 ## 4. CI 影响
 
 - 原有 `.github/workflows/api-tests.yml` **未修改**：仍运行原 12 个 API 用例，语义不变。
-- 新增 `.github/workflows/perf-tests.yml`：`workflow_dispatch` 手动触发，默认跑
-  **本地 stub**，不消耗 ReqRes 共享额度；上传 `perf/results/` 产物。
+- 新增 `.github/workflows/perf-tests.yml`：`perf/**` 等路径变动时自动跑（也保留 `workflow_dispatch` 手动触发），默认跑
+  **本地 stub**，不消耗 ReqRes 共享额度；上传 `perf/results/` 产物。GitHub Actions run `50448487104` **success**；
+  首次 run `50448405008` 因 push 触发时 `inputs` 为空失败，已在 `c469f0d` 给默认值修复。
 - 未把公网性能跑测放进 push CI，避免 429 让构建不稳定、也避免反复消耗公共额度。
 
 ## 5. 风险与限制
@@ -112,5 +113,5 @@ python perf/run_perf.py --target public --users 5 --spawn-rate 1 \
 1. ReqRes 公共 demo 有限流；5 用户短时就能触发 429，因此不能把公网 429 结果当性能结论。
 2. 本地 stub 不是 ReqRes：它只用于验证 Locust harness 和本地基线；p95 2ms 不代表 ReqRes 延迟。
 3. Locust 的 p50/p95 是“近似分位数”，基于 20 秒短时样本，统计意义有限，仅作冒烟。
-4. 本次未做 UI 测试（如后续加 UI，将另行更新 README / 测试计划 / CI）；当前 12 个 API 用例保持不变。
+4. UI 冒烟已另行补充（`ui/`，SauceDemo 6 条；Playwright + Edge/Chromium；见 README 与测试计划）；当前 12 个 API 用例保持不变。
 5. 公网可用时，建议先申请免费 ReqRes API Key，并保持低并发、短时；不要对公开 demo 做持续压测。
