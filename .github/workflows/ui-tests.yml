@@ -1,6 +1,12 @@
 name: UI smoke
 
 on:
+  push:
+    paths:
+      - "ui/**"
+      - "requirements-ui.txt"
+      - "pytest.ini"
+      - ".github/workflows/ui-tests.yml"
   workflow_dispatch:
 
 jobs:

@@ -1,6 +1,12 @@
 name: Performance smoke
 
 on:
+  push:
+    paths:
+      - "perf/**"
+      - "requirements-perf.txt"
+      - "Makefile"
+      - ".github/workflows/perf-tests.yml"
   workflow_dispatch:
     inputs:
       target:
